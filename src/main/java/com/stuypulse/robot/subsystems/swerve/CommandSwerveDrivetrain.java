@@ -213,6 +213,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         configureAutoBuilder();
     }
 
+    public Pose2d getPose() {
+        return getState().Pose;
+    }
+    
+    public ChassisSpeeds getChassisSpeeds() {
+        return getState().Speeds;
+    }
+
     private void configureAutoBuilder() {
         try {
             var config = RobotConfig.fromGUISettings();
