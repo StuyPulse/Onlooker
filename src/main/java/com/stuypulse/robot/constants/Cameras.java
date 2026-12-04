@@ -25,7 +25,7 @@ public interface Cameras {
     public Camera[] LimelightCameras = {
             new Camera("limelight",
                     new Pose3d(Units.inchesToMeters(12.547), Units.inchesToMeters(3.105), Units.inchesToMeters(6.338), 
-                    Rotation3d.kZero),
+                    new Rotation3d(Math.PI, 0, 0)),
                     RobotContainer.EnabledSubsystems.LIMELIGHT)                    
     };
 
@@ -56,10 +56,6 @@ public interface Cameras {
         }
 
         public enum Pipeline {
-            NO_SUN,
-            LOW_SUN,
-            MED_SUN,
-            HIGH_SUN,
             OBJ_DET
         }
 
@@ -81,11 +77,7 @@ public interface Cameras {
 
         private int getCurrentPipelineID() {
             return switch(this.currentPipeline) {
-                case OBJ_DET -> 4;
-                case NO_SUN -> 3;
-                case LOW_SUN -> 2;
-                case MED_SUN -> 1;
-                case HIGH_SUN -> 0;
+                case OBJ_DET -> 0;
             };
         }
 
@@ -99,16 +91,6 @@ public interface Cameras {
         public void setPipeline(Pipeline pipeline) {
             this.currentPipeline = pipeline;
             LimelightHelpers.setPipelineIndex(name, getCurrentPipelineID());
-        }
-
-        public void performHDR() {
-            Pipeline nextHdrPipeline = Pipeline.NO_SUN;
-
-            if (currentPipeline == Pipeline.NO_SUN) {
-                nextHdrPipeline = Pipeline.HIGH_SUN;
-            }
-
-            setPipeline(nextHdrPipeline);
         }
 
         public void incrementRejection(RejectionValue rejectionValue) {

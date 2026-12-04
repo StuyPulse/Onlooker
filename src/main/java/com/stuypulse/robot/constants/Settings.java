@@ -46,9 +46,6 @@ public interface Settings {
         public final double FUEL_RADIUS_M = Units.inchesToMeters(2.955);
         public final double TARGETAREA_SCALAR = 102.0;
 
-        SmartBoolean HDR_ENABLED = new SmartBoolean("Vision/HDR Enabled?", false);
-        double HDR_TIMEOUT_SEC = 0.25;
-
         public final double BUZZ_DEBOUNCE = 0.25;
     }
 }
