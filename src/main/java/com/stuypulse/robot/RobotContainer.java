@@ -58,8 +58,8 @@ public class RobotContainer {
     /***************/
 
     private void configureButtonBindings() {
-        driver.getTopButton()
-            .whileTrue(new SwerveServo(true, () -> vision.getBestTX().orElseGet(() -> 0.0), () -> vision.getBestTA().orElseGet(() -> 100.0)));
+        // driver.getTopButton()
+        //     .whileTrue(new SwerveServo(true, () -> vision.getBestTX().orElseGet(() -> 0.0), () -> vision.getBestTA().orElseGet(() -> 100.0)));
     }
 
     /**************/
