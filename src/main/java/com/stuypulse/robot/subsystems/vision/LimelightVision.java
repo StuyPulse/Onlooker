@@ -7,13 +7,9 @@ package com.stuypulse.robot.subsystems.vision;
 
 import static edu.wpi.first.units.Units.Degree;
 
-import java.lang.StackWalker.Option;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
-
-import org.photonvision.PhotonUtils;
 
 import com.stuypulse.robot.Robot;
 import com.stuypulse.robot.constants.Cameras;
@@ -34,14 +30,10 @@ import com.stuypulse.stuylib.streams.booleans.filters.BDebounce;
 import dev.doglog.DogLog;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class LimelightVision extends SubsystemBase {
