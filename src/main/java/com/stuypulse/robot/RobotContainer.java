@@ -7,8 +7,10 @@ package com.stuypulse.robot;
 
 import com.stuypulse.robot.commands.auton.DoNothingAuton;
 import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
+import com.stuypulse.robot.commands.swerve.SwerveServo;
 import com.stuypulse.robot.constants.Ports;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
+import com.stuypulse.robot.subsystems.vision.LimelightVision;
 import com.stuypulse.stuylib.input.Gamepad;
 import com.stuypulse.stuylib.input.gamepads.AutoGamepad;
 import com.stuypulse.stuylib.network.SmartBoolean;
@@ -27,6 +29,7 @@ public class RobotContainer {
     
     // Subsystem
     CommandSwerveDrivetrain swerve;
+    LimelightVision vision;
 
     // Autons
     private static SendableChooser<Command> autonChooser = new SendableChooser<>();
@@ -35,6 +38,7 @@ public class RobotContainer {
 
     public RobotContainer() {
         swerve = CommandSwerveDrivetrain.getInstance();
+        vision = LimelightVision.getInstance();
 
         configureDefaultCommands();
         configureButtonBindings();
@@ -53,7 +57,10 @@ public class RobotContainer {
     /*** BUTTONS ***/
     /***************/
 
-    private void configureButtonBindings() {}
+    private void configureButtonBindings() {
+        driver.getTopButton()
+            .whileTrue(new SwerveServo(true, () -> vision.getBestTX().orElseGet(() -> 0.0), () -> vision.getBestTA().orElseGet(() -> 100.0)));
+    }
 
     /**************/
     /*** AUTONS ***/
@@ -67,5 +74,9 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
         return autonChooser.getSelected();
+    }
+
+    public void perioidicAfterScheduler() {
+        vision.periodicAfterScheduler();
     }
 }

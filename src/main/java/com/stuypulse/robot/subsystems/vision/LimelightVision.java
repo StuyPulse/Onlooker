@@ -57,10 +57,6 @@ public class LimelightVision extends SubsystemBase {
     private int maxTagCount;
     private MegaTagMode megaTagMode;
 
-    private double prevLeftLLLatency = -1; // change to -1 is we need to switch the way we do this
-    private double prevRightLLLatency = -1;
-    private double prevBackLLLatency = -1;
-
     private Pose2d[] limelightPoseArray;
 
     // private StructPublisher<Pose2d> leftLimelightPosePublisher;
@@ -177,36 +173,6 @@ public class LimelightVision extends SubsystemBase {
     }
 
     /**
-     * Allows all tags except the specified ones by setting blacklisted tag
-     * indexes to -1 in the full tag list before applying the new list.
-     *
-     * @param tagsToBlacklist array of tag IDs to exclude from detection
-     * @param limelight       the name of the Limelight camera to configure
-     */
-    // public void setTagBlacklist(int[] tagsToBlacklist, String limelight) {
-    //     int[] allTags = Field.ALL_TAGS.clone();
-
-    //     for (int i = 0; i < tagsToBlacklist.length; i++) {
-    //         allTags[tagsToBlacklist[i] - 1] = -1;
-    //     }
-
-    //     int[] validTags = new int[allTags.length - tagsToBlacklist.length];
-
-    //     int counter = 0;
-    //     for (int i = 0; i < allTags.length; i++) {
-    //         if (allTags[i] != -1) {
-    //             validTags[counter] = allTags[i];
-    //             counter++;
-    //         }
-    //     }
-
-    //     System.out.println(Arrays.toString(validTags));
-    //     DogLog.log("Allowlisted Tags for " + limelight, Arrays.toString(validTags));
-
-    //     LimelightHelpers.SetFiducialIDFiltersOverride(limelight, validTags);
-    // }
-
-    /**
      * Restricts detection to only the specified tags by passing them directly
      * as the whitelist.
      *
@@ -235,6 +201,8 @@ public class LimelightVision extends SubsystemBase {
         if(!Double.isFinite(rotatedUnitRay.getNorm()) || rotatedUnitRay.getNorm() == 0) {
             return Optional.empty();
         }
+
+        DogLog.log("Vision/distance to obj", distance);
         
         // Finally get the actual vector relative to the camera
         final Translation3d camToPieceRay = rotatedUnitRay.times(distance / rotatedUnitRay.getNorm());
@@ -317,6 +285,14 @@ public class LimelightVision extends SubsystemBase {
         return lastGoodFuelPose;
     }
 
+    public Optional<Double> getBestTX() {
+        return lastGoodTX;
+    }
+
+    public Optional<Double> getBestTA() {
+        return lastGoodTA;
+    }
+
     public void setPoseInUse(Rotation2d rotation) {
         if(lastGoodFuelPose.isPresent()) {
             lastGoodFuelPose = Optional.of(new Pose2d(lastGoodFuelPose.get().getTranslation(), rotation));
@@ -330,6 +306,8 @@ public class LimelightVision extends SubsystemBase {
     
     private List<Pose3d> fuelPoses = new ArrayList<>();
     private Optional<Pose2d> lastGoodFuelPose = Optional.empty();
+    private Optional<Double> lastGoodTX = Optional.empty();
+    private Optional<Double> lastGoodTA = Optional.empty();
     private boolean poseInUse = false;
 
     public void periodicAfterScheduler() {
@@ -343,8 +321,7 @@ public class LimelightVision extends SubsystemBase {
                 if (currentCam.isEnabled()) {
                     String limelightName = names[i];
 
-                    // Ensure this is below updateLEDs(), otherwise the cameras will never appear as
-                    // dead
+                    // Ensure this is below updateLEDs(), otherwise the cameras will never appear asdead
                     currentCam.updateHeartBeat();
                     currentCam.updateLatency();
 
@@ -372,6 +349,9 @@ public class LimelightVision extends SubsystemBase {
                             DogLog.log("OBJDET/"+j+"/ta", obj.ta);
                             Transform3d currentCamLocation = new Transform3d(currentCam.getLocation().getTranslation(), currentCam.getLocation().getRotation());
                             
+                            lastGoodTA = Optional.of(obj.ta);
+                            lastGoodTX = Optional.of(obj.tx);
+
                             Optional<Pose3d> fieldToObj = 
                                 getObjectFieldPose(
                                     new Pose3d(robotPose2d), 
@@ -390,7 +370,8 @@ public class LimelightVision extends SubsystemBase {
                             }
 
                             if(fuelPoses!=null && !fuelPoses.isEmpty() && !poseInUse) {
-                                lastGoodFuelPose = Optional.of(fuelPoses.get(0).toPose2d());        
+                                lastGoodFuelPose = Optional.of(fuelPoses.get(0).toPose2d());
+
                                 DogLog.log("Vision/Get Best Pose", lastGoodFuelPose.get());
                             }
                         }
