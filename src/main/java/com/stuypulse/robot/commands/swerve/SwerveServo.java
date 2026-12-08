@@ -5,9 +5,13 @@
 /***************************************************************/
 package com.stuypulse.robot.commands.swerve;
 
+import static edu.wpi.first.units.Units.Rotation;
+
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
+import com.stuypulse.robot.util.vision.DetectedObject;
 import com.stuypulse.stuylib.streams.numbers.IStream;
 
 import dev.doglog.DogLog;
@@ -20,13 +24,16 @@ public class SwerveServo extends Command {
     private final IStream speed;
     private final IStream turn;
 
-    public SwerveServo(boolean flip, Supplier<Double> tx, Supplier<Double> ta) {
+    public SwerveServo(boolean flip, Supplier<Optional<DetectedObject>> object) {
         swerve = CommandSwerveDrivetrain.getInstance();
 
-        speed = IStream.create(() -> 0.01 / ta.get());
-
-
-        turn = IStream.create(() -> tx.get() * (flip ? -0.1 : 0.1));
+        if(object.get().isEmpty()) {
+            speed = IStream.create(() -> 0);
+            turn = IStream.create(() -> 0);
+        } else {
+            speed = IStream.create(() -> 0.02 / object.get().get().area());
+            turn = IStream.create(() -> object.get().get().yaw().in(Rotation) * (flip ? -1 : 1));
+        }
 
         addRequirements(swerve);
     }
