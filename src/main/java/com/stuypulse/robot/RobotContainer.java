@@ -52,7 +52,8 @@ public class RobotContainer {
 
     private void configureDefaultCommands() {
         // swerve.setDefaultCommand(new SwerveDriveDrive(driver));
-        swerve.setDefaultCommand(new SwerveDriveLocked(driver, driver::getRawBottomButton, () -> vision.getBestDetectedObject()));
+        // swerve.setDefaultCommand(new SwerveDriveLocked(driver, driver::getRawBottomButton, () -> vision.getBestDetectedObject()));
+        swerve.setDefaultCommand(new SwerveDriveLocked(driver, () -> true, vision::getBestDetectedObject));
     }
 
     /***************/

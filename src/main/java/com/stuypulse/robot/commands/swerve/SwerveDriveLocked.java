@@ -5,6 +5,18 @@
 /***************************************************************/
 package com.stuypulse.robot.commands.swerve;
 
+import static edu.wpi.first.units.Units.DegreesPerSecond;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
+import static edu.wpi.first.units.Units.Second;
+
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import com.stuypulse.robot.constants.DriverConstants.Driver.Drive;
+import com.stuypulse.robot.constants.DriverConstants.Driver.Turn;
+import com.stuypulse.robot.constants.Settings.Swerve;
+import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
+import com.stuypulse.robot.util.vision.DetectedObject;
 import com.stuypulse.stuylib.input.Gamepad;
 import com.stuypulse.stuylib.math.SLMath;
 import com.stuypulse.stuylib.math.Vector2D;
@@ -15,17 +27,8 @@ import com.stuypulse.stuylib.streams.vectors.filters.VDeadZone;
 import com.stuypulse.stuylib.streams.vectors.filters.VLowPassFilter;
 import com.stuypulse.stuylib.streams.vectors.filters.VRateLimit;
 
-import static edu.wpi.first.units.Units.Rotation;
-
-import java.util.Optional;
-import java.util.function.Supplier;
-
-import com.stuypulse.robot.constants.DriverConstants.Driver.Drive;
-import com.stuypulse.robot.constants.DriverConstants.Driver.Turn;
-import com.stuypulse.robot.constants.Settings.Swerve;
-import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
-import com.stuypulse.robot.util.vision.DetectedObject;
-
+import dev.doglog.DogLog;
+import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj2.command.Command;
 
 public class SwerveDriveLocked extends Command {
@@ -36,6 +39,9 @@ public class SwerveDriveLocked extends Command {
 
     private final VStream speed;
     private final IStream turn;
+
+    private final Supplier<Optional<DetectedObject>> object;
+    private final Supplier<Boolean> trigger;
 
     public SwerveDriveLocked(Gamepad driver, Supplier<Boolean> trigger, Supplier<Optional<DetectedObject>> object) {
         swerve = CommandSwerveDrivetrain.getInstance();
@@ -50,17 +56,16 @@ public class SwerveDriveLocked extends Command {
             new VLowPassFilter(Drive.RC)
         );
 
-        if(trigger.get() && object.get().isPresent()) {
-            turn = IStream.create(() -> object.get().get().yaw().in(Rotation));
-        } else {
-            turn = IStream.create(driver::getRightX)
-            .filtered(
-                x -> SLMath.deadband(x, Turn.DEADBAND),
-                x -> SLMath.spow(x, Turn.POWER),
-                x -> x * Swerve.Constraints.MAX_ANGULAR_VEL_RAD_PER_S,
-                new LowPassFilter(Turn.RC)
-            );
-        }
+        this.object = object;
+        this.trigger = trigger;
+
+        turn = IStream.create(driver::getRightX)
+        .filtered(
+            x -> SLMath.deadband(x, Turn.DEADBAND),
+            x -> SLMath.spow(x, Turn.POWER),
+            x -> x * Swerve.Constraints.MAX_ANGULAR_VEL_RAD_PER_S,
+            new LowPassFilter(Turn.RC)
+        );
 
         this.driver = driver;
         addRequirements(swerve);
@@ -72,10 +77,20 @@ public class SwerveDriveLocked extends Command {
 
     @Override
     public void execute() {
+        AngularVelocity radPerSec;
+        
+        if(trigger.get() && object.get().isPresent()) {
+            radPerSec = object.get().get().yaw().per(Second).times(Math.max(3, speed.get().magnitude() / 4.16 * 6));
+        } else {
+            radPerSec = RadiansPerSecond.of(-turn.getAsDouble());
+        }
+
+        DogLog.log("Swerve/Servo Lock Turn", radPerSec.in(DegreesPerSecond));
+        
         swerve.setControl(swerve.getFieldCentricSwerveRequest()
             .withVelocityX(speed.get().x)
             .withVelocityY(speed.get().y)
-            .withRotationalRate(turn.getAsDouble())
+            .withRotationalRate(radPerSec.in(RadiansPerSecond))
         );
     }
 }

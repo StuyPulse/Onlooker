@@ -228,7 +228,7 @@ public class LimelightVision extends SubsystemBase {
 
         // Therefore diff in height divided by this vertical drop gives you an accurate
         // representation of the distance:
-        final double distance = (targetHeight - cameraPose.getZ()) / vertDropPerMeter;
+        final double distance = Math.abs(targetHeight - cameraPose.getZ()) / vertDropPerMeter;
 
         if (distance <= 0 || !Double.isFinite(distance)) {
             return Optional.empty();
@@ -275,6 +275,8 @@ public class LimelightVision extends SubsystemBase {
 
         hasData = false;
         this.maxTagCount = 0;
+
+        detectedObjects = Optional.empty();
         
         for (Camera currentCam : Cameras.LimelightCameras) {
             currentCam.updateHeartBeat();
@@ -328,7 +330,7 @@ public class LimelightVision extends SubsystemBase {
                     // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
                     if (!detectedNewObjs) {
                         detectedNewObjs = true;
-                        detectedObjects.get().clear();
+                        detectedObjects = Optional.of(new ArrayList<DetectedObject>());
                     }
                     
                     detectedObjects.get().add(new DetectedObject(
