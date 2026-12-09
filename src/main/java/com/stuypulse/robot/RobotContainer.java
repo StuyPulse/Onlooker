@@ -7,23 +7,30 @@ package com.stuypulse.robot;
 
 import com.stuypulse.robot.commands.auton.DoNothingAuton;
 import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
+import com.stuypulse.robot.commands.swerve.SwerveDriveLocked;
+import com.stuypulse.robot.commands.swerve.SwerveServo;
 import com.stuypulse.robot.constants.Ports;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
-
+import com.stuypulse.robot.subsystems.vision.LimelightVision;
 import com.stuypulse.stuylib.input.Gamepad;
 import com.stuypulse.stuylib.input.gamepads.AutoGamepad;
+import com.stuypulse.stuylib.network.SmartBoolean;
 
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 
 public class RobotContainer {
-
+    public interface EnabledSubsystems {
+        SmartBoolean SWERVE = new SmartBoolean("Enabled Subsystems/Swerve Is Enabled", true);
+        SmartBoolean LIMELIGHT = new SmartBoolean("Enabled Subsystems/Limelight Is Enabled", true);
+    }
     // Gamepads
     public static final Gamepad driver = new AutoGamepad(Ports.Gamepad.DRIVER);
     
     // Subsystem
     CommandSwerveDrivetrain swerve;
+    LimelightVision vision;
 
     // Autons
     private static SendableChooser<Command> autonChooser = new SendableChooser<>();
@@ -32,6 +39,7 @@ public class RobotContainer {
 
     public RobotContainer() {
         swerve = CommandSwerveDrivetrain.getInstance();
+        vision = LimelightVision.getInstance();
 
         configureDefaultCommands();
         configureButtonBindings();
@@ -43,14 +51,19 @@ public class RobotContainer {
     /****************/
 
     private void configureDefaultCommands() {
-        swerve.setDefaultCommand(new SwerveDriveDrive(driver));
+        // swerve.setDefaultCommand(new SwerveDriveDrive(driver));
+        // swerve.setDefaultCommand(new SwerveDriveLocked(driver, driver::getRawBottomButton, () -> vision.getBestDetectedObject()));
+        swerve.setDefaultCommand(new SwerveDriveLocked(driver, () -> true, vision::getBestDetectedObject));
     }
 
     /***************/
     /*** BUTTONS ***/
     /***************/
 
-    private void configureButtonBindings() {}
+    private void configureButtonBindings() {
+        driver.getTopButton()
+             .whileTrue(new SwerveServo(true, () -> vision.getBestDetectedObject()));
+    }
 
     /**************/
     /*** AUTONS ***/
@@ -64,5 +77,9 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
         return autonChooser.getSelected();
+    }
+
+    public void perioidicAfterScheduler() {
+        vision.periodicAfterScheduler();
     }
 }

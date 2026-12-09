@@ -5,14 +5,23 @@
 
 package com.stuypulse.robot;
 
+import dev.doglog.DogLog;
+import dev.doglog.DogLogOptions;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 
 public class Robot extends TimedRobot {
 
+    private static Alliance alliance;
     private RobotContainer robot;
     private Command auto;
+
+    public static boolean isBlue() {
+        return alliance == Alliance.Blue;
+    }
 
     /*************************/
     /*** ROBOT SCHEDULEING ***/
@@ -20,12 +29,14 @@ public class Robot extends TimedRobot {
 
     @Override
     public void robotInit() {
+        DogLog.setOptions(new DogLogOptions().withCaptureDs(true).withCaptureNt(true));
         robot = new RobotContainer();
     }
 
     @Override
     public void robotPeriodic() {
         CommandScheduler.getInstance().run();
+        robot.perioidicAfterScheduler();
     }
 
     /*********************/
@@ -36,7 +47,11 @@ public class Robot extends TimedRobot {
     public void disabledInit() {}
 
     @Override
-    public void disabledPeriodic() {}
+    public void disabledPeriodic() {
+        if (DriverStation.getAlliance().isPresent()) {
+            alliance = DriverStation.getAlliance().get();
+        }
+    }
 
     /***********************/
     /*** AUTONOMOUS MODE ***/
