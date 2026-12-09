@@ -7,6 +7,8 @@ package com.stuypulse.robot.constants;
 
 import java.util.Optional;
 
+import org.photonvision.PhotonCamera;
+
 import com.stuypulse.robot.Robot;
 import com.stuypulse.robot.RobotContainer;
 import com.stuypulse.robot.util.vision.LimelightHelpers;
@@ -22,14 +24,32 @@ import edu.wpi.first.math.util.Units;
 
 /** This interface stores information about each camera. */
 public interface Cameras {
-    public Camera[] LimelightCameras = {
-            new Camera("limelight",
+    public LimelightCam[] LimelightCameras = {
+            new LimelightCam("limelight",
                     new Pose3d(Units.inchesToMeters(12.547), Units.inchesToMeters(3.105), Units.inchesToMeters(6.338), 
                     new Rotation3d(Math.PI, 0, 0)),
-                    RobotContainer.EnabledSubsystems.LIMELIGHT)                    
+                    RobotContainer.EnabledSubsystems.LIMELIGHT)
     };
 
-    public static class Camera {
+    public PhotonCam[] photonCameras = {
+        new PhotonCam(new PhotonCamera("Arducam-2MP-Global-Shutter-CAM"), 
+            new Pose3d(Units.inchesToMeters(12.429933), Units.inchesToMeters(-3.613769), Units.inchesToMeters(6.134), 
+            new Rotation3d(Math.PI, 0, 0)),
+            RobotContainer.EnabledSubsystems.ARDUCAM2MP)
+    };
+
+    public static record PhotonCam(PhotonCamera camera, Pose3d location, SmartBoolean enabled) {
+        public boolean isEnabled() {
+            return enabled.get();
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled.set(enabled);
+        }
+    };
+
+
+    public static class LimelightCam {
         private String name;
         private Pose3d location;
         private SmartBoolean isEnabled;
@@ -47,7 +67,7 @@ public interface Cameras {
 
         private Pipeline currentPipeline;
 
-        public Camera(String name, Pose3d location, SmartBoolean isEnabled) {
+        public LimelightCam(String name, Pose3d location, SmartBoolean isEnabled) {
             this.name = name;
             this.location = location;
             this.isEnabled = isEnabled;

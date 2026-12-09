@@ -5,8 +5,6 @@
 
 package com.stuypulse.robot.constants;
 
-import com.stuypulse.stuylib.network.SmartBoolean;
-
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.Vector;
 import edu.wpi.first.math.geometry.Translation2d;
@@ -45,6 +43,8 @@ public interface Settings {
         public final double MIN_CYCLE_LL_HB = 1; // TODO: tune
         public final double FUEL_RADIUS_M = Units.inchesToMeters(2.955);
         public final double TARGETAREA_SCALAR = 102.0;
+
+        int FUEL_CLASS_ID = 0;
 
         public final double BUZZ_DEBOUNCE = 0.25;
     }

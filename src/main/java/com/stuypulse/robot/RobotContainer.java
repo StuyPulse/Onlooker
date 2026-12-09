@@ -24,6 +24,7 @@ public class RobotContainer {
     public interface EnabledSubsystems {
         SmartBoolean SWERVE = new SmartBoolean("Enabled Subsystems/Swerve Is Enabled", true);
         SmartBoolean LIMELIGHT = new SmartBoolean("Enabled Subsystems/Limelight Is Enabled", true);
+        SmartBoolean ARDUCAM2MP = new SmartBoolean("Enabled Subsystems/Arducam 2mp Is Enabled", true);
     }
     // Gamepads
     public static final Gamepad driver = new AutoGamepad(Ports.Gamepad.DRIVER);

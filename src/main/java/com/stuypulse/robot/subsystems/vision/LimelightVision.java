@@ -9,13 +9,19 @@ import static edu.wpi.first.units.Units.Degree;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
+
+import org.photonvision.PhotonCamera;
+import org.photonvision.targeting.PhotonPipelineResult;
+import org.photonvision.targeting.PhotonTrackedTarget;
 
 import com.stuypulse.robot.Robot;
 import com.stuypulse.robot.constants.Cameras;
-import com.stuypulse.robot.constants.Cameras.Camera;
-import com.stuypulse.robot.constants.Cameras.Camera.Pipeline;
-import com.stuypulse.robot.constants.Cameras.Camera.RejectionValue;
+import com.stuypulse.robot.constants.Cameras.LimelightCam;
+import com.stuypulse.robot.constants.Cameras.LimelightCam.Pipeline;
+import com.stuypulse.robot.constants.Cameras.LimelightCam.RejectionValue;
+import com.stuypulse.robot.constants.Cameras.PhotonCam;
 import com.stuypulse.robot.constants.Settings;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import com.stuypulse.robot.util.vision.DetectedObject;
@@ -34,6 +40,7 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class LimelightVision extends SubsystemBase {
@@ -66,7 +73,7 @@ public class LimelightVision extends SubsystemBase {
     }
 
     public void setPipeline(Pipeline pipeline) {
-        for (Camera camera : Cameras.LimelightCameras) {
+        for (LimelightCam camera : Cameras.LimelightCameras) {
             camera.setPipeline(pipeline);
         }
     }
@@ -278,7 +285,9 @@ public class LimelightVision extends SubsystemBase {
 
         detectedObjects = Optional.empty();
         
-        for (Camera currentCam : Cameras.LimelightCameras) {
+        Pose2d robotPose2d = CommandSwerveDrivetrain.getInstance().getPose();
+
+        for (LimelightCam currentCam : Cameras.LimelightCameras) {
             currentCam.updateHeartBeat();
             currentCam.updateLatency();
 
@@ -286,8 +295,8 @@ public class LimelightVision extends SubsystemBase {
                 continue;
             }
 
-            String limelightName = currentCam.getName();                
-            Pose2d robotPose2d = CommandSwerveDrivetrain.getInstance().getPose();
+            String limelightName = currentCam.getName();
+            robotPose2d = CommandSwerveDrivetrain.getInstance().getPose();
             
             // Seed robot heading (used by MT2)
             LimelightHelpers.SetRobotOrientation(
@@ -301,7 +310,6 @@ public class LimelightVision extends SubsystemBase {
                     0);
                     
             if (currentCam.isObjectDetector()) {
-                boolean detectedNewObjs = false;
                 Optional<LimelightTarget_Detector[]> cachedDetections = currentCam.getLatestObjectDetections();
                 
                 if(cachedDetections.isEmpty()) {
@@ -311,6 +319,12 @@ public class LimelightVision extends SubsystemBase {
                 DogLog.log("Vision/Object Detection/Detections", Arrays.toString(cachedDetections.get()));
                 
                 for (int j = 0; j < cachedDetections.get().length; j++) {
+                    if(cachedDetections.get()[j].classID != Settings.Vision.FUEL_CLASS_ID) {
+                        continue;
+                    }
+
+                    hasData = true;
+
                     LimelightTarget_Detector obj = cachedDetections.get()[j];
                     Transform3d currentCamLocation = new Transform3d(currentCam.getLocation().getTranslation(),
                             currentCam.getLocation().getRotation());
@@ -328,8 +342,7 @@ public class LimelightVision extends SubsystemBase {
                     }
                     
                     // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
-                    if (!detectedNewObjs) {
-                        detectedNewObjs = true;
+                    if (detectedObjects.isEmpty()) {
                         detectedObjects = Optional.of(new ArrayList<DetectedObject>());
                     }
                     
@@ -337,8 +350,7 @@ public class LimelightVision extends SubsystemBase {
                         Degree.of(obj.tx), 
                         Degree.of(obj.ty), 
                         obj.ta, 
-                        fieldToObj.get(), 
-                        currentCam));
+                        fieldToObj.get()));
                 }
             } else {
                 PoseEstimate poseEstimate;
@@ -403,7 +415,51 @@ public class LimelightVision extends SubsystemBase {
             }
         }
         
-        for(Camera cam : Cameras.LimelightCameras) { cam.log(); } //Log outside the loop so that all are logged even if their loop ended early
+        for(LimelightCam cam : Cameras.LimelightCameras) { cam.log(); } //Log outside the loop so that all are logged even if their loop ended early
+
+        for(PhotonCam currentCamera : Cameras.photonCameras) {
+            if(!currentCamera.isEnabled()) continue;
+            final List<PhotonPipelineResult> results = currentCamera.camera().getAllUnreadResults();
+            for (PhotonPipelineResult result : results) {
+                if (!result.hasTargets()) {
+                    continue;
+                }
+
+                if(result.getBestTarget() == null) continue;
+
+                SmartDashboard.putNumber("Vision/photon last timestamp", result.getTimestampSeconds());
+
+                for(PhotonTrackedTarget target : result.targets) {
+                    hasData = true;
+                    if(target.getDetectedObjectClassID() != Settings.Vision.FUEL_CLASS_ID) {
+                        continue;
+                    }
+
+                    Optional<Pose3d> fieldToObj = getObjectFieldPose(
+                            new Pose3d(robotPose2d),
+                            new Transform3d(currentCamera.location().getTranslation(), Rotation3d.kZero),
+                            Units.degreesToRadians(target.yaw),
+                            Units.degreesToRadians(target.pitch),
+                            Settings.Vision.FUEL_RADIUS_M,
+                            target.objDetectId);
+
+                    if (fieldToObj.isEmpty()) {
+                        continue;
+                    }
+                    
+                    // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
+                    if (detectedObjects.isEmpty()) {
+                        detectedObjects = Optional.of(new ArrayList<DetectedObject>());
+                    }
+                    
+                    detectedObjects.get().add(new DetectedObject(
+                        Degree.of(target.yaw), 
+                        Degree.of(target.pitch), 
+                        target.area, 
+                        fieldToObj.get()));
+                }
+            }
+        }
 
         DogLog.log("Vision/Has Data", hasData);
         
