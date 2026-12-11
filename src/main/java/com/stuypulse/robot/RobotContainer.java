@@ -8,6 +8,7 @@ package com.stuypulse.robot;
 import com.stuypulse.robot.commands.auton.DoNothingAuton;
 import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
 import com.stuypulse.robot.commands.swerve.SwerveDriveLocked;
+import com.stuypulse.robot.commands.swerve.SwerveResetHeading;
 import com.stuypulse.robot.commands.swerve.SwerveServo;
 import com.stuypulse.robot.commands.vision.VisionEnableLimelight;
 import com.stuypulse.robot.commands.vision.VisionEnablePhotonCamera;
@@ -70,12 +71,15 @@ public class RobotContainer {
         driver.getLeftButton()
             .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], true))
             .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], false));
-        driver.getLeftButton()
+        driver.getRightButton()
             .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], false))
             .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], true));
         driver.getBottomButton()
             .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], false))
             .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], false));
+
+        driver.getDPadUp()
+            .onTrue(new SwerveResetHeading());
     }
 
     /**************/
