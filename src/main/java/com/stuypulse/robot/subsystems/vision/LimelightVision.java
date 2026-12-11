@@ -65,6 +65,7 @@ public class LimelightVision extends SubsystemBase {
     private boolean hasData;
     private BStream debouncedHasData;
 
+    //todo remove optional
     private Optional<ArrayList<DetectedObject>> detectedObjects = Optional.empty();
     
     public enum MegaTagMode {
@@ -277,11 +278,22 @@ public class LimelightVision extends SubsystemBase {
         return Optional.empty();
     }
 
+    private int timestamp = 0;
+
     public void periodicAfterScheduler() {
         if (!enabled.get()) return;
 
         hasData = false;
         this.maxTagCount = 0;
+        timestamp++;
+
+        if(detectedObjects.isPresent()) {
+            for(int i=0; i<detectedObjects.get().size(); i++) {
+                if(detectedObjects.get().get(i).expired(timestamp)) {
+                    detectedObjects.get().remove(i);
+                }
+            }
+        }
 
         detectedObjects = Optional.empty();
         
@@ -350,7 +362,8 @@ public class LimelightVision extends SubsystemBase {
                         Degree.of(obj.tx), 
                         Degree.of(obj.ty), 
                         obj.ta, 
-                        fieldToObj.get()));
+                        fieldToObj.get(),
+                        timestamp));
                 }
             } else {
                 PoseEstimate poseEstimate;
@@ -460,7 +473,8 @@ public class LimelightVision extends SubsystemBase {
                         Degree.of(-target.getYaw()), 
                         Degree.of(-target.getPitch()), 
                         target.area, 
-                        new Pose3d()));
+                        new Pose3d(),
+                        timestamp));
                 }
             }
         }
