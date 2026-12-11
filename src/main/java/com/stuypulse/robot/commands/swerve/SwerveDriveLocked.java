@@ -6,12 +6,14 @@
 package com.stuypulse.robot.commands.swerve;
 
 import static edu.wpi.first.units.Units.DegreesPerSecond;
+import static edu.wpi.first.units.Units.Radians;
 import static edu.wpi.first.units.Units.RadiansPerSecond;
 import static edu.wpi.first.units.Units.Second;
 
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import com.stuypulse.robot.constants.Settings;
 import com.stuypulse.robot.constants.DriverConstants.Driver.Drive;
 import com.stuypulse.robot.constants.DriverConstants.Driver.Turn;
 import com.stuypulse.robot.constants.Settings.Swerve;
@@ -28,6 +30,10 @@ import com.stuypulse.stuylib.streams.vectors.filters.VLowPassFilter;
 import com.stuypulse.stuylib.streams.vectors.filters.VRateLimit;
 
 import dev.doglog.DogLog;
+import dev.doglog.internal.tunable.Tunable;
+import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.networktables.DoubleSubscriber;
+import edu.wpi.first.networktables.IntegerSubscriber;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj2.command.Command;
 
@@ -42,6 +48,10 @@ public class SwerveDriveLocked extends Command {
 
     private final Supplier<Optional<DetectedObject>> object;
     private final Supplier<Boolean> trigger;
+
+    private final DoubleSubscriber kP = DogLog.tunable("Swerve/Servo kP", 4.0);
+    private final DoubleSubscriber kD = DogLog.tunable("Swerve/Servo kD", 0.05);
+    private final PIDController turnController;
 
     public SwerveDriveLocked(Gamepad driver, Supplier<Boolean> trigger, Supplier<Optional<DetectedObject>> object) {
         swerve = CommandSwerveDrivetrain.getInstance();
@@ -68,6 +78,10 @@ public class SwerveDriveLocked extends Command {
         );
 
         this.driver = driver;
+
+        turnController = new PIDController(kP.get(), 0, kD.get());
+
+        turnController.setSetpoint(0);
         addRequirements(swerve);
     }
 
@@ -80,7 +94,11 @@ public class SwerveDriveLocked extends Command {
         AngularVelocity radPerSec;
         
         if(trigger.get() && object.get().isPresent()) {
-            radPerSec = object.get().get().yaw().per(Second).times(Math.max(3, speed.get().magnitude() / 4.16 * 6));
+            turnController.setPID(kP.get(), 0, kD.get());
+            AngularVelocity calculation = RadiansPerSecond.of(-turnController.calculate(object.get().get().yaw().in(Radians)));
+            DogLog.log("Swerve/Servo Calc", calculation);
+            DogLog.log("Swerve/Servo Yaw", object.get().get().yaw().in(Radians));
+            radPerSec = calculation;
         } else {
             radPerSec = RadiansPerSecond.of(-turn.getAsDouble());
         }
