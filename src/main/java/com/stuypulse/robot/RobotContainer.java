@@ -6,14 +6,15 @@
 package com.stuypulse.robot;
 
 import com.stuypulse.robot.commands.auton.DoNothingAuton;
-import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
 import com.stuypulse.robot.commands.swerve.SwerveDriveLocked;
 import com.stuypulse.robot.commands.swerve.SwerveResetHeading;
 import com.stuypulse.robot.commands.swerve.SwerveServo;
 import com.stuypulse.robot.commands.vision.VisionEnableLimelight;
 import com.stuypulse.robot.commands.vision.VisionEnablePhotonCamera;
 import com.stuypulse.robot.constants.Cameras;
+import com.stuypulse.robot.constants.DriverConstants;
 import com.stuypulse.robot.constants.Ports;
+import com.stuypulse.robot.constants.Settings;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import com.stuypulse.robot.subsystems.vision.LimelightVision;
 import com.stuypulse.stuylib.input.Gamepad;
@@ -58,7 +59,9 @@ public class RobotContainer {
     private void configureDefaultCommands() {
         // swerve.setDefaultCommand(new SwerveDriveDrive(driver));
         // swerve.setDefaultCommand(new SwerveDriveLocked(driver, driver::getRawBottomButton, () -> vision.getBestDetectedObject()));
-        swerve.setDefaultCommand(new SwerveDriveLocked(driver, () -> true, vision::getBestDetectedObject));
+        swerve.setDefaultCommand(new SwerveDriveLocked(driver, () -> {
+            return driver.getRightStick().magnitude() <= DriverConstants.Driver.Turn.DEADBAND;
+        }, vision::getBestDetectedObject));
     }
 
     /***************/

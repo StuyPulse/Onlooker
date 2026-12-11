@@ -12,7 +12,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import org.photonvision.PhotonCamera;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
@@ -358,7 +357,7 @@ public class LimelightVision extends SubsystemBase {
                         detectedObjects = Optional.of(new ArrayList<DetectedObject>());
                     }
                     
-                    detectedObjects.get().add(new DetectedObject(
+                    detectedObjects.get().add(0, new DetectedObject(
                         Degree.of(obj.tx), 
                         Degree.of(obj.ty), 
                         obj.ta, 
@@ -480,8 +479,15 @@ public class LimelightVision extends SubsystemBase {
         }
 
         DogLog.log("Vision/Has Data", hasData);
-        
+
         if(detectedObjects.isPresent()) {
+            if(hasData) {
+                for(int i=0; i<detectedObjects.get().size(); i++) {
+                            if(detectedObjects.get().removeIf((obj) -> {
+                                return obj.timestamp() < timestamp;
+                            }));
+                        }
+            }
             DogLog.log("Vision/FUEL", detectedObjects.get().toArray(DetectedObject[]::new));
         } else {
             DogLog.log("Vision/FUEL", false);
