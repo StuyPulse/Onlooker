@@ -429,34 +429,38 @@ public class LimelightVision extends SubsystemBase {
 
                 SmartDashboard.putNumber("Vision/photon last timestamp", result.getTimestampSeconds());
 
+                detectedObjects = Optional.empty();
+
                 for(PhotonTrackedTarget target : result.targets) {
                     hasData = true;
-                    if(target.getDetectedObjectClassID() != Settings.Vision.FUEL_CLASS_ID) {
-                        continue;
-                    }
+
+                    DogLog.log("Vision/photon/yaw", target.getYaw());
+                    DogLog.log("Vision/photon/pitch", target.getPitch());
 
                     Optional<Pose3d> fieldToObj = getObjectFieldPose(
                             new Pose3d(robotPose2d),
                             new Transform3d(currentCamera.location().getTranslation(), Rotation3d.kZero),
-                            Units.degreesToRadians(target.yaw),
-                            Units.degreesToRadians(target.pitch),
+                            Units.degreesToRadians(target.getYaw()),
+                            Units.degreesToRadians(target.getPitch()),
                             Settings.Vision.FUEL_RADIUS_M,
                             target.objDetectId);
 
-                    if (fieldToObj.isEmpty()) {
-                        continue;
-                    }
+                    // if (fieldToObj.isEmpty()) {
+                    //     continue;
+                    // }
+
+                    // DogLog.log("Vision/photon/field to obj", fieldToObj.get().getTranslation().getDistance(new Translation3d()));
                     
-                    // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
+                    // // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
                     if (detectedObjects.isEmpty()) {
                         detectedObjects = Optional.of(new ArrayList<DetectedObject>());
                     }
                     
                     detectedObjects.get().add(new DetectedObject(
-                        Degree.of(target.yaw), 
-                        Degree.of(target.pitch), 
+                        Degree.of(-target.getYaw()), 
+                        Degree.of(-target.getPitch()), 
                         target.area, 
-                        fieldToObj.get()));
+                        new Pose3d()));
                 }
             }
         }

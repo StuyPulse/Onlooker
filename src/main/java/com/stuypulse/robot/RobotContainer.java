@@ -9,6 +9,9 @@ import com.stuypulse.robot.commands.auton.DoNothingAuton;
 import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
 import com.stuypulse.robot.commands.swerve.SwerveDriveLocked;
 import com.stuypulse.robot.commands.swerve.SwerveServo;
+import com.stuypulse.robot.commands.vision.VisionEnableLimelight;
+import com.stuypulse.robot.commands.vision.VisionEnablePhotonCamera;
+import com.stuypulse.robot.constants.Cameras;
 import com.stuypulse.robot.constants.Ports;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import com.stuypulse.robot.subsystems.vision.LimelightVision;
@@ -23,7 +26,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 public class RobotContainer {
     public interface EnabledSubsystems {
         SmartBoolean SWERVE = new SmartBoolean("Enabled Subsystems/Swerve Is Enabled", true);
-        SmartBoolean LIMELIGHT = new SmartBoolean("Enabled Subsystems/Limelight Is Enabled", true);
+        SmartBoolean LIMELIGHT = new SmartBoolean("Enabled Subsystems/Limelight Is Enabled", false);
         SmartBoolean ARDUCAM2MP = new SmartBoolean("Enabled Subsystems/Arducam 2mp Is Enabled", true);
     }
     // Gamepads
@@ -64,6 +67,15 @@ public class RobotContainer {
     private void configureButtonBindings() {
         driver.getTopButton()
              .whileTrue(new SwerveServo(true, () -> vision.getBestDetectedObject()));
+        driver.getLeftButton()
+            .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], true))
+            .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], false));
+        driver.getLeftButton()
+            .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], false))
+            .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], true));
+        driver.getBottomButton()
+            .onTrue(new VisionEnableLimelight(Cameras.LimelightCameras[0], false))
+            .onTrue(new VisionEnablePhotonCamera(Cameras.photonCameras[0], false));
     }
 
     /**************/

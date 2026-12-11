@@ -12,6 +12,7 @@ import static edu.wpi.first.units.Units.Second;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import com.stuypulse.robot.constants.Settings;
 import com.stuypulse.robot.constants.DriverConstants.Driver.Drive;
 import com.stuypulse.robot.constants.DriverConstants.Driver.Turn;
 import com.stuypulse.robot.constants.Settings.Swerve;
@@ -80,7 +81,7 @@ public class SwerveDriveLocked extends Command {
         AngularVelocity radPerSec;
         
         if(trigger.get() && object.get().isPresent()) {
-            radPerSec = object.get().get().yaw().per(Second).times(Math.max(3, speed.get().magnitude() / 4.16 * 6));
+            radPerSec = object.get().get().yaw().per(Second).times(Math.max(3, speed.get().magnitude() / Settings.Swerve.Constraints.MAX_ANGULAR_VEL_RAD_PER_S * 24));
         } else {
             radPerSec = RadiansPerSecond.of(-turn.getAsDouble());
         }
