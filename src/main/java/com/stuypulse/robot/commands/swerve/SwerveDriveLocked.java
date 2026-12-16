@@ -49,8 +49,8 @@ public class SwerveDriveLocked extends Command {
     private final Supplier<Optional<DetectedObject>> object;
     private final Supplier<Boolean> trigger;
 
-    private final DoubleSubscriber kP = DogLog.tunable("Swerve/Servo kP", 4.0);
-    private final DoubleSubscriber kD = DogLog.tunable("Swerve/Servo kD", 0.05);
+    private final DoubleSubscriber kP = DogLog.tunable("Swerve/Servo kP", 6.0);
+    private final DoubleSubscriber kD = DogLog.tunable("Swerve/Servo kD", 0.0);
     private final PIDController turnController;
 
     public SwerveDriveLocked(Gamepad driver, Supplier<Boolean> trigger, Supplier<Optional<DetectedObject>> object) {
@@ -95,7 +95,7 @@ public class SwerveDriveLocked extends Command {
         
         if(trigger.get() && object.get().isPresent()) {
             turnController.setPID(kP.get(), 0, kD.get());
-            AngularVelocity calculation = RadiansPerSecond.of(-turnController.calculate(object.get().get().yaw().in(Radians)));
+            AngularVelocity calculation = RadiansPerSecond.of(1.3*-turnController.calculate(object.get().get().yaw().in(Radians)));
             DogLog.log("Swerve/Servo Calc", calculation);
             DogLog.log("Swerve/Servo Yaw", object.get().get().yaw().in(Radians));
             radPerSec = calculation;

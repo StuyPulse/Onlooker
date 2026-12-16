@@ -39,6 +39,7 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -65,7 +66,7 @@ public class LimelightVision extends SubsystemBase {
     private BStream debouncedHasData;
 
     //todo remove optional
-    private Optional<ArrayList<DetectedObject>> detectedObjects = Optional.empty();
+    private ArrayList<DetectedObject> detectedObjects;
     
     public enum MegaTagMode {
         MEGATAG1,
@@ -107,6 +108,8 @@ public class LimelightVision extends SubsystemBase {
         debouncedHasData = BStream.create(
                 () -> hasData)
                 .filtered(new BDebounce.Both(Settings.Vision.BUZZ_DEBOUNCE));
+
+        detectedObjects = new ArrayList<DetectedObject>();
 
         setPipeline(Pipeline.OBJ_DET);
     }
@@ -271,30 +274,21 @@ public class LimelightVision extends SubsystemBase {
     }
 
     public Optional<DetectedObject> getBestDetectedObject() {
-        if(detectedObjects.isPresent() && !detectedObjects.get().isEmpty()) {
-            return Optional.of(detectedObjects.get().get(0));
+        if(!detectedObjects.isEmpty()) {
+            return Optional.of(detectedObjects.get(0));
         }
         return Optional.empty();
     }
-
-    private int timestamp = 0;
 
     public void periodicAfterScheduler() {
         if (!enabled.get()) return;
 
         hasData = false;
         this.maxTagCount = 0;
-        timestamp++;
 
-        if(detectedObjects.isPresent()) {
-            for(int i=0; i<detectedObjects.get().size(); i++) {
-                if(detectedObjects.get().get(i).expired(timestamp)) {
-                    detectedObjects.get().remove(i);
-                }
-            }
-        }
+        double rioFPGAtimestamp = Timer.getFPGATimestamp();
 
-        detectedObjects = Optional.empty();
+        detectedObjects.removeIf((obj) -> obj.expired(rioFPGAtimestamp));
         
         Pose2d robotPose2d = CommandSwerveDrivetrain.getInstance().getPose();
 
@@ -352,17 +346,12 @@ public class LimelightVision extends SubsystemBase {
                         continue;
                     }
                     
-                    // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
-                    if (detectedObjects.isEmpty()) {
-                        detectedObjects = Optional.of(new ArrayList<DetectedObject>());
-                    }
-                    
-                    detectedObjects.get().add(0, new DetectedObject(
+                    detectedObjects.add(0, new DetectedObject(
                         Degree.of(obj.tx), 
                         Degree.of(obj.ty), 
                         obj.ta, 
                         fieldToObj.get(),
-                        timestamp));
+                        rioFPGAtimestamp));
                 }
             } else {
                 PoseEstimate poseEstimate;
@@ -441,7 +430,7 @@ public class LimelightVision extends SubsystemBase {
 
                 SmartDashboard.putNumber("Vision/photon last timestamp", result.getTimestampSeconds());
 
-                detectedObjects = Optional.empty();
+                detectedObjects.clear();
 
                 for(PhotonTrackedTarget target : result.targets) {
                     hasData = true;
@@ -462,35 +451,17 @@ public class LimelightVision extends SubsystemBase {
                     // }
 
                     // DogLog.log("Vision/photon/field to obj", fieldToObj.get().getTranslation().getDistance(new Translation3d()));
-                    
-                    // // Only update the cached poses if a new pose was found so that you dont lose the old ones if you want them
-                    if (detectedObjects.isEmpty()) {
-                        detectedObjects = Optional.of(new ArrayList<DetectedObject>());
-                    }
-                    
-                    detectedObjects.get().add(new DetectedObject(
+                                        
+                    detectedObjects.add(new DetectedObject(
                         Degree.of(-target.getYaw()), 
                         Degree.of(-target.getPitch()), 
                         target.area, 
                         new Pose3d(),
-                        timestamp));
+                        rioFPGAtimestamp));
                 }
             }
         }
 
         DogLog.log("Vision/Has Data", hasData);
-
-        if(detectedObjects.isPresent()) {
-            if(hasData) {
-                for(int i=0; i<detectedObjects.get().size(); i++) {
-                            if(detectedObjects.get().removeIf((obj) -> {
-                                return obj.timestamp() < timestamp;
-                            }));
-                        }
-            }
-            DogLog.log("Vision/FUEL", detectedObjects.get().toArray(DetectedObject[]::new));
-        } else {
-            DogLog.log("Vision/FUEL", false);
-        }
     }
 }
